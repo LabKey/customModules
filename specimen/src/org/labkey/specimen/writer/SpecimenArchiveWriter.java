@@ -109,7 +109,7 @@ public class SpecimenArchiveWriter extends AbstractSpecimenWriter
 
             for (ColumnInfo col : table.getColumns())
             {
-                if (!shouldRemovePhi(ctx.getPhiLevel(), col) || !col.isKeyField())
+                if (includeColumn(ctx.getPhiLevel(), col))
                     columns.add(col);
             }
 
@@ -122,6 +122,12 @@ public class SpecimenArchiveWriter extends AbstractSpecimenWriter
     private static boolean shouldRemovePhi(PHI exportPhiLevel, ColumnInfo column)
     {
         return !column.getPHI().isExportLevelAllowed(exportPhiLevel);
+    }
+
+    // Key columns are always exported, even above the export PHI level
+    private static boolean includeColumn(PHI exportPhiLevel, ColumnInfo column)
+    {
+        return !shouldRemovePhi(exportPhiLevel, column) || column.isKeyField();
     }
 
     @Override
@@ -189,21 +195,42 @@ public class SpecimenArchiveWriter extends AbstractSpecimenWriter
             var ciRestrictedPhi = new BaseColumnInfo("test", JdbcType.OTHER);
             ciRestrictedPhi.setPHI(PHI.Restricted);
 
-            // should remove if it is at or above PHI export level
-            assertTrue(shouldRemovePhi(PHI.Restricted, ciRestrictedPhi));
+            // should remove if it is above PHI export level
+            // shouldn't remove if it is at or below PHI export level
+            assertFalse(shouldRemovePhi(PHI.Restricted, ciRestrictedPhi));
             assertTrue(shouldRemovePhi(PHI.PHI, ciRestrictedPhi));
             assertTrue(shouldRemovePhi(PHI.Limited, ciRestrictedPhi));
-            assertTrue(shouldRemovePhi(PHI.PHI, ciPhi));
-            assertTrue(shouldRemovePhi(PHI.Limited, ciPhi));
-            assertTrue(shouldRemovePhi(PHI.Limited, ciLimitedPhi));
+            assertTrue(shouldRemovePhi(PHI.NotPHI, ciRestrictedPhi));
 
-            // shouldn't remove if it is not at or above PHI export level
             assertFalse(shouldRemovePhi(PHI.Restricted, ciPhi));
+            assertFalse(shouldRemovePhi(PHI.PHI, ciPhi));
+            assertTrue(shouldRemovePhi(PHI.Limited, ciPhi));
+            assertTrue(shouldRemovePhi(PHI.NotPHI, ciPhi));
+
             assertFalse(shouldRemovePhi(PHI.Restricted, ciLimitedPhi));
             assertFalse(shouldRemovePhi(PHI.PHI, ciLimitedPhi));
+            assertFalse(shouldRemovePhi(PHI.Limited, ciLimitedPhi));
+            assertTrue(shouldRemovePhi(PHI.NotPHI, ciLimitedPhi));
+
             assertFalse(shouldRemovePhi(PHI.Restricted, ciNotPhi));
             assertFalse(shouldRemovePhi(PHI.PHI, ciNotPhi));
             assertFalse(shouldRemovePhi(PHI.Limited, ciNotPhi));
+            assertFalse(shouldRemovePhi(PHI.NotPHI, ciNotPhi));
+        }
+
+        @Test
+        public void testIncludeColumn()
+        {
+            var phiColumn = new BaseColumnInfo("test", JdbcType.OTHER);
+            phiColumn.setPHI(PHI.PHI);
+            var phiKeyColumn = new BaseColumnInfo("testKey", JdbcType.OTHER);
+            phiKeyColumn.setPHI(PHI.PHI);
+            phiKeyColumn.setKeyField(true);
+
+            assertTrue(includeColumn(PHI.PHI, phiColumn));
+            assertFalse(includeColumn(PHI.Limited, phiColumn));
+            assertTrue(includeColumn(PHI.PHI, phiKeyColumn));
+            assertTrue(includeColumn(PHI.Limited, phiKeyColumn));
         }
     }
 }
