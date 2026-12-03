@@ -109,7 +109,7 @@ public class SpecimenArchiveWriter extends AbstractSpecimenWriter
 
             for (ColumnInfo col : table.getColumns())
             {
-                if (!shouldRemovePhi(ctx.getPhiLevel(), col) || !col.isKeyField())
+                if (includeColumn(ctx.getPhiLevel(), col))
                     columns.add(col);
             }
 
@@ -122,6 +122,12 @@ public class SpecimenArchiveWriter extends AbstractSpecimenWriter
     private static boolean shouldRemovePhi(PHI exportPhiLevel, ColumnInfo column)
     {
         return !column.getPHI().isExportLevelAllowed(exportPhiLevel);
+    }
+
+    // Key columns are always exported, even above the export PHI level
+    private static boolean includeColumn(PHI exportPhiLevel, ColumnInfo column)
+    {
+        return !shouldRemovePhi(exportPhiLevel, column) || column.isKeyField();
     }
 
     @Override
@@ -208,6 +214,21 @@ public class SpecimenArchiveWriter extends AbstractSpecimenWriter
             assertFalse(shouldRemovePhi(PHI.Restricted, ciNotPhi));
             assertFalse(shouldRemovePhi(PHI.PHI, ciNotPhi));
             assertFalse(shouldRemovePhi(PHI.Limited, ciNotPhi));
+        }
+
+        @Test
+        public void testIncludeColumn()
+        {
+            var phiColumn = new BaseColumnInfo("test", JdbcType.OTHER);
+            phiColumn.setPHI(PHI.PHI);
+            var phiKeyColumn = new BaseColumnInfo("testKey", JdbcType.OTHER);
+            phiKeyColumn.setPHI(PHI.PHI);
+            phiKeyColumn.setKeyField(true);
+
+            assertTrue(includeColumn(PHI.PHI, phiColumn));
+            assertFalse(includeColumn(PHI.Limited, phiColumn));
+            assertTrue(includeColumn(PHI.PHI, phiKeyColumn));
+            assertTrue(includeColumn(PHI.Limited, phiKeyColumn));
         }
     }
 }
