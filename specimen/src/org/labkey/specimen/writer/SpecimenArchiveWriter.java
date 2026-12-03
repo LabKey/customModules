@@ -196,24 +196,26 @@ public class SpecimenArchiveWriter extends AbstractSpecimenWriter
             ciRestrictedPhi.setPHI(PHI.Restricted);
 
             // should remove if it is above PHI export level
+            // shouldn't remove if it is at or below PHI export level
+            assertFalse(shouldRemovePhi(PHI.Restricted, ciRestrictedPhi));
             assertTrue(shouldRemovePhi(PHI.PHI, ciRestrictedPhi));
             assertTrue(shouldRemovePhi(PHI.Limited, ciRestrictedPhi));
             assertTrue(shouldRemovePhi(PHI.NotPHI, ciRestrictedPhi));
+
+            assertFalse(shouldRemovePhi(PHI.Restricted, ciPhi));
+            assertFalse(shouldRemovePhi(PHI.PHI, ciPhi));
             assertTrue(shouldRemovePhi(PHI.Limited, ciPhi));
             assertTrue(shouldRemovePhi(PHI.NotPHI, ciPhi));
-            assertTrue(shouldRemovePhi(PHI.NotPHI, ciLimitedPhi));
 
-            // shouldn't remove if it is at or below PHI export level
-            assertFalse(shouldRemovePhi(PHI.Restricted, ciRestrictedPhi));
-            assertFalse(shouldRemovePhi(PHI.PHI, ciPhi));
-            assertFalse(shouldRemovePhi(PHI.Limited, ciLimitedPhi));
-            assertFalse(shouldRemovePhi(PHI.NotPHI, ciNotPhi));
-            assertFalse(shouldRemovePhi(PHI.Restricted, ciPhi));
             assertFalse(shouldRemovePhi(PHI.Restricted, ciLimitedPhi));
             assertFalse(shouldRemovePhi(PHI.PHI, ciLimitedPhi));
+            assertFalse(shouldRemovePhi(PHI.Limited, ciLimitedPhi));
+            assertTrue(shouldRemovePhi(PHI.NotPHI, ciLimitedPhi));
+
             assertFalse(shouldRemovePhi(PHI.Restricted, ciNotPhi));
             assertFalse(shouldRemovePhi(PHI.PHI, ciNotPhi));
             assertFalse(shouldRemovePhi(PHI.Limited, ciNotPhi));
+            assertFalse(shouldRemovePhi(PHI.NotPHI, ciNotPhi));
         }
 
         @Test
