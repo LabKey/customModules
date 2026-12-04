@@ -20,6 +20,7 @@ import org.junit.Assert;
 import org.labkey.test.Locator;
 import org.labkey.test.TestTimeoutException;
 import org.labkey.test.components.html.RadioButton;
+import org.labkey.test.pages.query.SourceQueryPage;
 import org.labkey.test.util.LogMethod;
 import org.labkey.test.util.ext4cmp.Ext4GridRef;
 
@@ -58,7 +59,7 @@ public abstract class SpecimenBaseTest extends StudyBaseTest
                         "FROM " + SPECIMEN_DETAIL + "\n" +
                         "WHERE " + SPECIMEN_DETAIL + ".GlobalUniqueId='" + UNREQUESTABLE_SAMPLE + "'");
         clickButton("Save", 0);
-        waitForElement(Locator.css(".labkey-status-info").withText("Saved"));
+        waitForElement(SourceQueryPage.Locators.savedAlert);
 
         clickFolder(getFolderName());
         waitAndClick(Locator.linkWithText("Manage Study"));
