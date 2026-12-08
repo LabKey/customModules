@@ -45,7 +45,7 @@ public class SpecimenRequestEventType implements AttachmentParentType
     {
         TableInfo table = SpecimenSchema.get().getTableInfoSampleRequestEvent();
         return SQLFragment.unsafe("SELECT EntityId, Container, ")
-            .unsafeAppend(table.getSqlDialect().concatenate("'RowId:'", "CAST(RowId AS VARCHAR)"))
+            .append(table.getSqlDialect().concatenate(SQLFragment.unsafe("'RowId:'"), SQLFragment.unsafe("CAST(RowId AS VARCHAR)")))
             .unsafeAppend(" AS Description FROM ")
             .append(table, "sre");
     }
