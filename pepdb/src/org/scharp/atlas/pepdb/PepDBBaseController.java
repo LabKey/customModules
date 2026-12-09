@@ -179,19 +179,26 @@ public class PepDBBaseController extends SpringActionController
                     {
                         if (StringUtils.trimToNull(qValue) == null)
                             errors.reject(null, "Peptide Group must be selected to get peptides in a group.");
+                        else if (validateInteger(qValue) == null)
+                            errors.reject(null, "Peptide Group must be an Integer.");
                     }
                     case PepDBSchema.COLUMN_PEPTIDE_POOL_ID ->
                     {
                         if (StringUtils.trimToNull(qValue) == null)
                             errors.reject(null, "Peptide Pool Name must be selected to get peptides in a pool.");
+                        else if (validateInteger(qValue) == null)
+                            errors.reject(null, "Peptide Pool must be an Integer.");
                     }
                     case PepDBSchema.COLUMN_PROTEIN_CAT_ID ->
                     {
+                        Integer proteinCatId = validateInteger(qValue);
                         if (StringUtils.trimToNull(qValue) == null)
                             errors.reject(null, "Protein Category must be selected to get peptides in a protein category.");
+                        else if (proteinCatId == null)
+                            errors.reject(null, "Protein Category must be an Integer.");
                         else
                         {
-                            ProteinCategory pc = PepDBManager.getProCatByID(Integer.parseInt(getQueryValue()));
+                            ProteinCategory pc = PepDBManager.getProCatByID(proteinCatId);
                             if (pc.getProtein_cat_desc().trim().contains("-"))
                             {
                                 if (StringUtils.trimToNull(getAAStart()) != null || StringUtils.trimToNull(getAAEnd()) != null)
