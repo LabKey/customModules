@@ -113,7 +113,7 @@ public class SpecimenManager
         SimpleFilter filter = new SimpleFilter();
         filter.addInClause(FieldKey.fromParts("RowId"), visitIds);
         if (cohort != null)
-            filter.addWhereClause("CohortId IS NULL OR CohortId = ?", new Object[] { cohort.getRowId() });
+            filter.addWhereClause(SQLFragment.unsafe("CohortId IS NULL OR CohortId = ?", cohort.getRowId()));
         return StudyService.get().getVisits(visitStudy, filter, new Sort("DisplayOrder,SequenceNumMin"));
     }
 
@@ -366,7 +366,7 @@ public class SpecimenManager
     public List<Vial> getVials(Container container, User user, String participantId, Double visit)
     {
         SimpleFilter filter = SimpleFilter.createContainerFilter(container);
-        filter.addClause(new SimpleFilter.SQLClause("LOWER(ptid) = LOWER(?)", new Object[] {participantId}, FieldKey.fromParts("ptid")));
+        filter.addClause(new SimpleFilter.SQLClause(SQLFragment.unsafe("LOWER(ptid) = LOWER(?)", participantId), FieldKey.fromParts("ptid")));
         filter.addCondition(FieldKey.fromParts("VisitValue"), visit);
         return getVials(container, user, filter);
     }
@@ -394,10 +394,10 @@ public class SpecimenManager
 
     public List<Vial> getVials(Container container, User user, String participantId, Date date)
     {
-        SimpleFilter filter = new SimpleFilter(new SimpleFilter.SQLClause("LOWER(ptid) = LOWER(?)", new Object[] {participantId}, FieldKey.fromParts("ptid")));
+        SimpleFilter filter = new SimpleFilter(new SimpleFilter.SQLClause(SQLFragment.unsafe("LOWER(ptid) = LOWER(?)", participantId), FieldKey.fromParts("ptid")));
         Calendar endCal = DateUtil.newCalendar(date.getTime());
         endCal.add(Calendar.DATE, 1);
-        filter.addClause(new SimpleFilter.SQLClause("DrawTimestamp >= ? AND DrawTimestamp < ?", new Object[] {date, endCal.getTime()}));
+        filter.addClause(new SimpleFilter.SQLClause(SQLFragment.unsafe("DrawTimestamp >= ? AND DrawTimestamp < ?", date, endCal.getTime())));
         return getVials(container, user, filter);
     }
 
@@ -442,7 +442,7 @@ public class SpecimenManager
 
     public Vial getVial(Container container, User user, String globalUniqueId)
     {
-        SimpleFilter filter = new SimpleFilter(new SimpleFilter.SQLClause("LOWER(GlobalUniqueId) = LOWER(?)", new Object[] { globalUniqueId }));
+        SimpleFilter filter = new SimpleFilter(new SimpleFilter.SQLClause(SQLFragment.unsafe("LOWER(GlobalUniqueId) = LOWER(?)", globalUniqueId)));
         List<Vial> matches = getVials(container, user, filter);
         if (matches == null || matches.isEmpty())
             return null;

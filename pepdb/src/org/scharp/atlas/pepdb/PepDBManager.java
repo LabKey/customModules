@@ -148,9 +148,9 @@ public class PepDBManager
             dbSrc = Table.insert(user,tInfo,src);
         dbSrc.setIn_current_file(true);
         java.sql.Timestamp date = new java.sql.Timestamp(System.currentTimeMillis());
-        String sql = "UPDATE pepdb.peptide_group_assignment SET in_current_file = true,modified = ?,modifiedby = ? WHERE peptide_group_assignment_id=?";
-        Object[] params = { date,user.getUserId(),dbSrc.getPeptide_group_assignment_id() };
-        new SqlExecutor(schema.getSchema()).execute(sql, params);
+        SQLFragment sql = SQLFragment.unsafe("UPDATE pepdb.peptide_group_assignment SET in_current_file = true,modified = ?,modifiedby = ? WHERE peptide_group_assignment_id=?",
+                date, user.getUserId(), dbSrc.getPeptide_group_assignment_id());
+        new SqlExecutor(schema.getSchema()).execute(sql);
         return dbSrc;
     }
 
@@ -286,10 +286,10 @@ public class PepDBManager
     public static Peptides[] getParentPeptides(Peptides p)
     {
         TableInfo tInfo = schema.getTableInfoPeptides();
-        String sql = "select * from pepdb.peptides where peptides.protein_cat_id = ? and ? between peptides.amino_acid_start_pos-2 and peptides.amino_acid_end_pos\n" +
-                "and ? between peptides.amino_acid_start_pos and peptides.amino_acid_end_pos+2 and child = false";
-        Peptides[] peptides = new SqlSelector(schema.getSchema(), sql, new Object[]{p.getProtein_cat_id(),p.getAmino_acid_start_pos(),p.getAmino_acid_end_pos()}).getArray(Peptides.class);
-        return peptides;
+        SQLFragment sql = SQLFragment.unsafe("select * from pepdb.peptides where peptides.protein_cat_id = ? and ? between peptides.amino_acid_start_pos-2 and peptides.amino_acid_end_pos\n" +
+                "and ? between peptides.amino_acid_start_pos and peptides.amino_acid_end_pos+2 and child = false",
+                p.getProtein_cat_id(), p.getAmino_acid_start_pos(), p.getAmino_acid_end_pos());
+        return new SqlSelector(schema.getSchema(), sql).getArray(Peptides.class);
     }
 
     public static Peptides[] getHyphanatedParents(Peptides p)
@@ -346,9 +346,8 @@ public class PepDBManager
     public static int updateInCurrentFile(User user)
     {
         java.sql.Timestamp date = new java.sql.Timestamp(System.currentTimeMillis());
-        String sql = "UPDATE pepdb.peptide_group_assignment SET in_current_file = false,modified = ?,modifiedby = ?";
-        Object[] params = { date,user.getUserId() };
-        return new SqlExecutor(PepDBSchema.getInstance().getSchema()).execute(sql,params);
+        SQLFragment sql = SQLFragment.unsafe("UPDATE pepdb.peptide_group_assignment SET in_current_file = false,modified = ?,modifiedby = ?", date, user.getUserId());
+        return new SqlExecutor(PepDBSchema.getInstance().getSchema()).execute(sql);
     }
 
     public static Source getSource(Integer peptideId, Integer groupId)

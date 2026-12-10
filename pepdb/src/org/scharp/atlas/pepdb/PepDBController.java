@@ -19,6 +19,7 @@ import org.labkey.api.data.DataRegion;
 import org.labkey.api.data.DisplayColumn;
 import org.labkey.api.data.ExcelWriter;
 import org.labkey.api.data.RenderContext;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Sort;
 import org.labkey.api.data.TSVGridWriter;
@@ -1038,7 +1039,7 @@ public class PepDBController extends PepDBBaseController
         if(!sequenceIsEmpty)
         {
             sequence = sequence.trim().toUpperCase();
-            sFilter.addWhereClause(PepDBSchema.COLUMN_PEPTIDE_SEQUENCE + " LIKE ?", new Object[]{"%" + sequence + "%"},
+            sFilter.addWhereClause(SQLFragment.unsafe(PepDBSchema.COLUMN_PEPTIDE_SEQUENCE + " LIKE ?", "%" + sequence + "%"),
                     FieldKey.fromString(PepDBSchema.COLUMN_PEPTIDE_SEQUENCE));
             form.setFilter(sFilter);
         }
