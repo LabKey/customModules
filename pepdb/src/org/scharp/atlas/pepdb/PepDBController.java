@@ -268,6 +268,8 @@ public class PepDBController extends PepDBBaseController
         public ModelAndView getView(PeptideForm form, boolean reshow, BindException errors)
         {
             Peptides p = PepDBManager.getPeptideById(form.getBean().getPeptide_id());
+            if (null == p)
+                throw new NotFoundException("Peptide not found");
             UpdateView uView = new UpdateView(form, errors);
             ButtonBar bb = new ButtonBar();
             //bb.add(new ActionButton("editPeptide.post","Save Changes"));
