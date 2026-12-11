@@ -38,6 +38,7 @@ import org.labkey.api.data.Sort;
 import org.labkey.api.data.SqlSelector;
 import org.labkey.api.data.Table;
 import org.labkey.api.data.TableInfo;
+import org.labkey.api.data.dialect.SqlDialect;
 import org.labkey.api.query.DetailsURL;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.query.QueryParam;
@@ -621,30 +622,28 @@ public class SpecimenQueryView extends BaseSpecimenQueryView
         boolean visitBased = study.getTimepointType().isVisitBased();
         if (!participantDatasets.isEmpty())
         {
-            StringBuilder whereClause = new StringBuilder();
-            List<Object> params = new ArrayList<>();
-            String sep = "";
+            SqlDialect dialect = SpecimenSchema.get().getSqlDialect();
+            String subjectColumnName = requireNonNull(StudyService.get()).getSubjectColumnName(getContextContainer());
+            SQLFragment whereClause = new SQLFragment();
             for (ParticipantDataset pd : participantDatasets)
             {
-                whereClause.append(sep);
-                whereClause.append("(");
+                if (!whereClause.isEmpty())
+                    whereClause.OR();
+                whereClause.unsafeAppend("(");
                 if (visitBased && pd.getSequenceNum() != null)
                 {
-                    whereClause.append("SequenceNum = ? AND ");
-                    params.add(pd.getSequenceNum());
+                    whereClause.unsafeAppend("SequenceNum = ? AND ", pd.getSequenceNum());
                 }
                 else if (pd.getVisitDate() != null)
                 {
-                    whereClause.append(SpecimenSchema.get().getSqlDialect().getDateTimeToDateCast("DrawTimestamp"));
-                    whereClause.append(" = ");
-                    whereClause.append(SpecimenSchema.get().getSqlDialect().getDateTimeToDateCast("?")).append(" AND ");
-                    params.add(pd.getVisitDate());
+                    whereClause.append(dialect.getDateTimeToDateCast(SQLFragment.unsafe("DrawTimestamp")));
+                    whereClause.unsafeAppend(" = ");
+                    whereClause.append(dialect.getDateTimeToDateCast(SQLFragment.unsafe("?", pd.getVisitDate())));
+                    whereClause.unsafeAppend(" AND ");
                 }
-                whereClause.append(requireNonNull(StudyService.get()).getSubjectColumnName(getContextContainer())).append(" = ?)");
-                params.add(pd.getParticipantId());
-                sep = " OR ";
+                whereClause.appendIdentifier(subjectColumnName).unsafeAppend(" = ?)", pd.getParticipantId());
             }
-            filter = filter.addWhereClause(whereClause.toString(), params.toArray(new Object[0]));
+            filter = filter.addWhereClause(whereClause);
         }
         return filter;
     }
@@ -659,28 +658,23 @@ public class SpecimenQueryView extends BaseSpecimenQueryView
                 + "join study.SamplerequestStatus status ON r.StatusId=status.RowId "
                 + "where r.DestinationSiteId=").appendValue(locationId).append(" AND status.SpecimensLocked=").append(tableInfoVial.getSqlDialect().getBooleanTRUE()).append(")");
 
-        assert(sql.getParams().isEmpty());
-
-        filter.addWhereClause(sql.getSQL(), null, FieldKey.fromParts("SpecimenHash"));
+        filter.addWhereClause(sql, FieldKey.fromParts("SpecimenHash"));
 
         return filter;
     }
 
     protected static SimpleFilter addOnlyPreviouslyRequestedClause(SimpleFilter filter, Container container, int locationId, boolean completedRequestsOnly)
     {
-        String sql = "GlobalUniqueId IN ("
+        SQLFragment sql = SQLFragment.unsafe("GlobalUniqueId IN ("
                 + "SELECT rs.SpecimenGlobalUniqueId FROM study.SampleRequestSpecimen rs join study.SampleRequest r on rs.SamplerequestId=r.RowId "
                 + "join study.SamplerequestStatus status ON r.StatusId=status.RowId "
-                + "where r.DestinationSiteId=? AND rs.Container=? AND status.SpecimensLocked=?" +
-                (completedRequestsOnly ? " AND status.FinalState=?" : "") + ")";
-
-        Object[] params;
+                + "where r.DestinationSiteId=? AND rs.Container=? AND status.SpecimensLocked=?",
+                locationId, container.getId(), Boolean.TRUE);
         if (completedRequestsOnly)
-            params = new Object[]{locationId, container.getId(), Boolean.TRUE, Boolean.TRUE};
-        else
-            params = new Object[]{locationId, container.getId(), Boolean.TRUE};
+            sql.unsafeAppend(" AND status.FinalState=?", Boolean.TRUE);
+        sql.unsafeAppend(")");
 
-        filter.addWhereClause(sql, params, FieldKey.fromParts("GlobalUniqueId"));
+        filter.addWhereClause(sql, FieldKey.fromParts("GlobalUniqueId"));
 
         return filter;
     }
@@ -738,18 +732,16 @@ public class SpecimenQueryView extends BaseSpecimenQueryView
 
     protected static SimpleFilter addPreviouslyRequestedClause(SimpleFilter filter, Container container, boolean showRequested, boolean completedRequestsOnly)
     {
-        String sql = "GlobalUniqueId " + (showRequested ? "" : "NOT ") + "IN ("
-                + "SELECT rs.SpecimenGlobalUniqueId FROM study.SampleRequestSpecimen rs join study.SampleRequest r on rs.SamplerequestId=r.RowId "
+        SQLFragment sql = showRequested ? SQLFragment.unsafe("GlobalUniqueId IN (") : SQLFragment.unsafe("GlobalUniqueId NOT IN (");
+        sql.unsafeAppend("SELECT rs.SpecimenGlobalUniqueId FROM study.SampleRequestSpecimen rs join study.SampleRequest r on rs.SamplerequestId=r.RowId "
                 + "join study.SamplerequestStatus status ON r.StatusId=status.RowId "
-                + "where rs.Container=? AND status.SpecimensLocked=?" + (completedRequestsOnly ? " AND status.FinalState=?" : "") +
-                ")";
-        Object[] params;
+                + "where rs.Container=? AND status.SpecimensLocked=?",
+                container.getId(), Boolean.TRUE);
         if (completedRequestsOnly)
-            params = new Object[]{container.getId(), Boolean.TRUE, Boolean.TRUE};
-        else
-            params = new Object[]{container.getId(), Boolean.TRUE};
+            sql.unsafeAppend(" AND status.FinalState=?", Boolean.TRUE);
+        sql.unsafeAppend(")");
 
-        filter.addWhereClause(sql, params, FieldKey.fromParts("GlobalUniqueId"));
+        filter.addWhereClause(sql, FieldKey.fromParts("GlobalUniqueId"));
 
         return filter;
     }

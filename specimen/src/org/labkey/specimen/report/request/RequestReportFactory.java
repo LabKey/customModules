@@ -15,6 +15,7 @@
  */
 package org.labkey.specimen.report.request;
 
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.study.Location;
 import org.labkey.api.study.Visit;
@@ -62,15 +63,15 @@ public class RequestReportFactory extends BaseRequestReportFactory
         SimpleFilter filter = new SimpleFilter();
         if (isCompletedRequestsOnly())
         {
-            filter.addWhereClause("globaluniqueid IN\n" +
+            filter.addWhereClause(SQLFragment.unsafe("globaluniqueid IN\n" +
                     "(" + COMPLETED_REQUESTS_FILTER_SQL + ")",
-                    new Object[] { Boolean.TRUE, Boolean.TRUE, getContainer().getId()});
+                    Boolean.TRUE, Boolean.TRUE, getContainer().getId()));
         }
         else
         {
-            filter.addWhereClause("globaluniqueid IN\n" +
+            filter.addWhereClause(SQLFragment.unsafe("globaluniqueid IN\n" +
                     "(SELECT specimenglobaluniqueid FROM study.samplerequestspecimen WHERE container = ?) and LockedInRequest = ?",
-                    new Object[] { getContainer().getId(), Boolean.TRUE });
+                    getContainer().getId(), Boolean.TRUE));
         }
         addBaseFilters(filter);
         reports.add(new RequestReport("All Requested Specimens", filter, this, visits, isCompletedRequestsOnly()));

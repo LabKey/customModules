@@ -15,6 +15,7 @@
  */
 package org.labkey.specimen.report.request;
 
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.security.User;
 import org.labkey.api.specimen.location.LocationImpl;
@@ -88,22 +89,19 @@ public class RequestLocationReportFactory extends BaseRequestReportFactory
         for (LocationImpl location : locations)
         {
             SimpleFilter filter = new SimpleFilter();
-            Object[] params;
-            if (isCompletedRequestsOnly())
-                params = new Object[] { Boolean.TRUE, Boolean.TRUE, location.getRowId(), getContainer().getId()};
-            else
-                params = new Object[] { Boolean.TRUE, location.getRowId(), getContainer().getId()};
-            filter.addWhereClause("globaluniqueid IN\n" +
+            SQLFragment sql = SQLFragment.unsafe("globaluniqueid IN\n" +
                     "(\n" +
                     "     SELECT specimenglobaluniqueid FROM study.samplerequestspecimen WHERE samplerequestid IN\n" +
                     "     (\n" +
                     "          SELECT r.rowid FROM study.SampleRequest r JOIN study.SampleRequestStatus rs ON\n" +
                     "           r.StatusId = rs.RowId\n" +
-                    "           AND rs.SpecimensLocked = ?\n" +
-                    (isCompletedRequestsOnly() ? "           AND rs.FinalState = ?\n" : "") +
-                    "           WHERE destinationsiteid = ? AND r.container = ?\n" +
+                    "           AND rs.SpecimensLocked = ?\n", Boolean.TRUE);
+            if (isCompletedRequestsOnly())
+                sql.unsafeAppend("           AND rs.FinalState = ?\n", Boolean.TRUE);
+            sql.unsafeAppend("           WHERE destinationsiteid = ? AND r.container = ?\n" +
                     "     )\n" +
-                    ")", params);
+                    ")", location.getRowId(), getContainer().getId());
+            filter.addWhereClause(sql);
             addBaseFilters(filter);
             reports.add(new RequestLocationReport(location.getLabel(), filter, this, visits, location.getRowId(), isCompletedRequestsOnly()));
         }

@@ -15,6 +15,7 @@
  */
 package org.labkey.specimen.report.participant;
 
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.security.User;
@@ -69,16 +70,13 @@ public class ParticipantSiteReportFactory extends SpecimenVisitReportParameters
             String label = location != null ? location.getLabel() : "[No enrollment location assigned]";
             SimpleFilter filter = new SimpleFilter();
             addBaseFilters(filter);
+            String subjectColumnName = StudyService.get().getSubjectColumnName(getContainer());
+            SQLFragment sql = new SQLFragment().appendIdentifier(subjectColumnName);
             if (location != null)
-            {
-                filter.addWhereClause("" + StudyService.get().getSubjectColumnName(getContainer()) + " IN (SELECT ParticipantId FROM study.Participant " +
-                        "WHERE EnrollmentSiteId = ? AND Container = ?)", new Object[] { location.getRowId(), getContainer().getId() }, FieldKey.fromParts(StudyService.get().getSubjectColumnName(getContainer())));
-            }
+                sql.unsafeAppend(" IN (SELECT ParticipantId FROM study.Participant WHERE EnrollmentSiteId = ? AND Container = ?)", location.getRowId(), getContainer().getId());
             else
-            {
-                filter.addWhereClause(StudyService.get().getSubjectColumnName(getContainer()) + " IN (SELECT ParticipantId FROM study.Participant " +
-                        "WHERE EnrollmentSiteId IS NULL AND Container = ?)", new Object[] { getContainer().getId() }, FieldKey.fromParts(StudyService.get().getSubjectColumnName(getContainer())));
-            }
+                sql.unsafeAppend(" IN (SELECT ParticipantId FROM study.Participant WHERE EnrollmentSiteId IS NULL AND Container = ?)", getContainer().getId());
+            filter.addWhereClause(sql, FieldKey.fromParts(subjectColumnName));
             reports.add(new ParticipantSiteReport(label, visits, filter, this));
         }
         return reports;

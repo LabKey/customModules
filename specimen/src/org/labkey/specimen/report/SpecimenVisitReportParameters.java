@@ -274,12 +274,12 @@ public abstract class SpecimenVisitReportParameters extends ViewForm
                 filter.addCondition(FieldKey.fromParts("LockedInRequest"), Boolean.FALSE);
                 break;
             case REQUESTED_COMPLETE:
-                filter.addWhereClause("GlobalUniqueId IN (\n" + COMPLETED_REQUESTS_FILTER_SQL + ")",
-                        new Object[] { Boolean.TRUE, Boolean.TRUE, getContainer().getId()});
+                filter.addWhereClause(SQLFragment.unsafe("GlobalUniqueId IN (\n" + COMPLETED_REQUESTS_FILTER_SQL + ")",
+                        Boolean.TRUE, Boolean.TRUE, getContainer().getId()));
                 break;
             case NOT_REQUESTED_COMPLETE:
-                filter.addWhereClause("GlobalUniqueId NOT IN (\n" + COMPLETED_REQUESTS_FILTER_SQL + ")",
-                        new Object[] { Boolean.TRUE, Boolean.TRUE, getContainer().getId()});
+                filter.addWhereClause(SQLFragment.unsafe("GlobalUniqueId NOT IN (\n" + COMPLETED_REQUESTS_FILTER_SQL + ")",
+                        Boolean.TRUE, Boolean.TRUE, getContainer().getId()));
                 break;
         }
     }

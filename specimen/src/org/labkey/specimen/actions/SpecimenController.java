@@ -70,6 +70,7 @@ import org.labkey.api.data.PropertyManager;
 import org.labkey.api.data.PropertyManager.WritablePropertyMap;
 import org.labkey.api.data.RenderContext;
 import org.labkey.api.data.SimpleDisplayColumn;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Sort;
 import org.labkey.api.data.TSVGridWriter;
@@ -722,22 +723,19 @@ public class SpecimenController extends SpringActionController
     {
         LabSpecimenListsBean bean = new LabSpecimenListsBean(specimenRequest, type);
         List<Vial> vials = bean.getSpecimens(srcLocation);
-        Object[] params = new Object[vials.size() + 1];
-        params[params.length - 1] = specimenRequest.getContainer().getId();
-        StringBuilder whereClause = new StringBuilder();
-        whereClause.append("(");
-        int i = 0;
+        SQLFragment whereClause = SQLFragment.unsafe("(");
+        boolean first = true;
         for (Vial vial : vials)
         {
-            if (i > 0)
-                whereClause.append(" OR ");
-            whereClause.append("RowId = ?");
-            params[i++] = vial.getRowId();
+            if (!first)
+                whereClause.OR();
+            whereClause.unsafeAppend("RowId = ?", vial.getRowId());
+            first = false;
         }
-        whereClause.append(") AND Container = ?");
+        whereClause.unsafeAppend(") AND Container = ?", specimenRequest.getContainer().getId());
 
         SimpleFilter filter = new SimpleFilter();
-        filter.addWhereClause(whereClause.toString(), params, FieldKey.fromParts("RowId"), FieldKey.fromParts("Container"));
+        filter.addWhereClause(whereClause, FieldKey.fromParts("RowId"), FieldKey.fromParts("Container"));
         return filter;
     }
 
@@ -1416,14 +1414,14 @@ public class SpecimenController extends SpringActionController
                 if (!requestIds.isEmpty())
                 {
                     requestFilter = new SimpleFilter();
-                    StringBuilder whereClause = new StringBuilder();
-                    for (int i = 0; i < requestIds.size(); i++)
+                    SQLFragment whereClause = new SQLFragment();
+                    for (Integer requestId : requestIds)
                     {
-                        if (i > 0)
-                            whereClause.append(" OR ");
-                        whereClause.append("RequestId = ?");
+                        if (!whereClause.isEmpty())
+                            whereClause.OR();
+                        whereClause.unsafeAppend("RequestId = ?", requestId);
                     }
-                    requestFilter.addWhereClause(whereClause.toString(), requestIds.toArray());
+                    requestFilter.addWhereClause(whereClause);
                     SpecimenRequestQueryView queryView = SpecimenRequestQueryView.createView(getViewContext(), requestFilter);
                     queryView.setExtraLinks(true);
                     relevantRequests = queryView;

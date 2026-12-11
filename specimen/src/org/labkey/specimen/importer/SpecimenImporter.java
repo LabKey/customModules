@@ -1278,9 +1278,12 @@ public class SpecimenImporter extends SpecimenTableManager
                 "FROM " + info.getTempTableName() + " T LEFT OUTER JOIN exp.Object O ON T.LSID = O.ObjectURI\n" +
                 "WHERE O.ObjectURI IS NULL\n";
 
-        String countMaterialToInsertSQL = "SELECT DISTINCT T.LSID\n" +
-                "FROM " + info.getTempTableName() + " T LEFT OUTER JOIN exp.Material M ON T.LSID = M.LSID\n" +
-                "WHERE M.LSID IS NULL\n";
+        SQLFragment countMaterialToInsertSQL = new SQLFragment()
+                .SELECT_DISTINCT().unsafeAppend("T.LSID")
+                .FROM().append(info._tempTableInfo).unsafeAppend(" T")
+                .LEFT_OUTER_JOIN().unsafeAppend("exp.Material M")
+                .ON().unsafeAppend("T.LSID = M.LSID")
+                .WHERE().unsafeAppend("M.LSID IS NULL");
 
         String insertMaterialSQL = "INSERT INTO exp.Material (RowId, LSID, rootMaterialRowId, Name, ObjectId, Container, CpasType, Created)  \n" +
                 "SELECT ? + (ROW_NUMBER() OVER (ORDER BY ObjectId)), LSID, ? + (ROW_NUMBER() OVER (ORDER BY ObjectId)), Name, ObjectId, Container, CpasType, Created FROM\n" +
@@ -2832,8 +2835,9 @@ public class SpecimenImporter extends SpecimenTableManager
             columns.add(new BaseColumnInfo("entityid", JdbcType.GUID, 0, false));
             _simpleTable = new TempTableInfo(TABLE, (List<ColumnInfo>)(List)columns, Arrays.asList("s"));
 
-            new SqlExecutor(_simpleTable.getSchema()).execute("CREATE TABLE " + _simpleTable.getSelectName() +
-                    "(Container VARCHAR(255) NOT NULL, id VARCHAR(10) NOT NULL, s VARCHAR(32), i INTEGER, entityid VARCHAR(36))");
+            SQLFragment sql = SQLFragment.unsafe("CREATE TABLE ").append(_simpleTable)
+                    .unsafeAppend("(Container VARCHAR(255) NOT NULL, id VARCHAR(10) NOT NULL, s VARCHAR(32), i INTEGER, entityid VARCHAR(36))");
+            new SqlExecutor(_simpleTable.getSchema()).execute(sql);
             _simpleTable.track();
         }
 
@@ -2846,7 +2850,11 @@ public class SpecimenImporter extends SpecimenTableManager
 
         private TableResultSet selectValues()
         {
-            return new SqlSelector(_simpleTable.getSchema(), "SELECT Container, id, s, i, entityid FROM " + _simpleTable + " ORDER BY id").getResultSet();
+            SQLFragment sql = new SQLFragment()
+                    .SELECT().unsafeAppend("Container, id, s, i, entityid")
+                    .FROM().append(_simpleTable)
+                    .ORDER_BY().unsafeAppend("id");
+            return new SqlSelector(_simpleTable.getSchema(), sql).getResultSet();
         }
 
         private Map<String, Object> row(String s, Integer i)
