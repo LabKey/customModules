@@ -79,8 +79,7 @@
     if (!bean.getPtidVisits().isEmpty())
     {
         // get the first visit label:
-        HtmlStringBuilder builder = HtmlStringBuilder.of()
-            .unsafeAppend("<b>")
+        HtmlStringBuilder builder = HtmlStringBuilder.unsafe("<b>")
             .append("This view is displaying specimens only from ");
         boolean usePlural = bean.getPtidVisits().size() != 1;
         if (bean.isSingleVisitFilter())
