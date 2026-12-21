@@ -36,7 +36,7 @@ public class SpecimenSearchWebPartFactory extends DefaultWebPartFactory
     public WebPartView<?> getWebPartView(@NotNull ViewContext portalCtx, @NotNull Portal.WebPart webPart)
     {
         if (!portalCtx.hasPermission(ReadPermission.class))
-            return HtmlView.of("Specimens", portalCtx.getUser().isGuest() ? "Please log in to see this data." : "You do not have permission to see this data");
+            return HtmlView.notAuthorized("Specimens", portalCtx.getUser());
 
         if (null == StudyService.get().getStudy(portalCtx.getContainer()))
             return HtmlView.of("Specimens", "This folder does not contain a study.");
