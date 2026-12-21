@@ -69,8 +69,8 @@ import org.labkey.api.data.ObjectFactory;
 import org.labkey.api.data.PropertyManager;
 import org.labkey.api.data.PropertyManager.WritablePropertyMap;
 import org.labkey.api.data.RenderContext;
-import org.labkey.api.data.SimpleDisplayColumn;
 import org.labkey.api.data.SQLFragment;
+import org.labkey.api.data.SimpleDisplayColumn;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Sort;
 import org.labkey.api.data.TSVGridWriter;
@@ -135,6 +135,7 @@ import org.labkey.api.util.ExceptionUtil;
 import org.labkey.api.util.FileStream;
 import org.labkey.api.util.GUID;
 import org.labkey.api.util.HtmlString;
+import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.LinkBuilder;
 import org.labkey.api.util.MailHelper;
 import org.labkey.api.util.OptionBuilder;
@@ -2647,7 +2648,7 @@ public class SpecimenController extends SpringActionController
             ExtendedSpecimenRequestView view = SpecimenManager.get().getExtendedSpecimenRequestView(getViewContext());
             if (view != null && view.isActive())
             {
-                HtmlView requestView = HtmlView.unsafe(view.getBody());
+                HtmlView requestView = new HtmlView(HtmlString.unsafe(view.getBody()));
                 vbox.addView(requestView);
             }
             else
@@ -4139,7 +4140,7 @@ public class SpecimenController extends SpringActionController
                     }
                 }
                 if (selectedVials == null || selectedVials.isEmpty())
-                    return HtmlView.unsafe("No vials selected. " + LinkBuilder.labkeyLink("back").onClick("back()"));
+                    return new HtmlView(HtmlStringBuilder.of("No vials selected. ").append(LinkBuilder.labkeyLink("back").onClick("back()")));
             }
 
             return new JspView<>("/org/labkey/specimen/view/updateComments.jsp",
