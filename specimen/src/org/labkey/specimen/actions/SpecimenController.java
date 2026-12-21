@@ -135,7 +135,6 @@ import org.labkey.api.util.ExceptionUtil;
 import org.labkey.api.util.FileStream;
 import org.labkey.api.util.GUID;
 import org.labkey.api.util.HtmlString;
-import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.LinkBuilder;
 import org.labkey.api.util.MailHelper;
 import org.labkey.api.util.OptionBuilder;
@@ -824,7 +823,7 @@ public class SpecimenController extends SpringActionController
         public ModelAndView getView(Object form, BindException errors)
         {
             if (null == StudyService.get().getStudy(getContainer()))
-                return HtmlView.of("This folder does not contain a study.");
+                return HtmlView.of(StudyService.NO_STUDY_MESSAGE);
             SpecimenSearchWebPart specimenSearch = new SpecimenSearchWebPart(true);
             SpecimenWebPart specimenSummary = new SpecimenWebPart(true, StudyService.get().getStudy(getContainer()));
             return new VBox(specimenSummary, specimenSearch);
@@ -4140,7 +4139,7 @@ public class SpecimenController extends SpringActionController
                     }
                 }
                 if (selectedVials == null || selectedVials.isEmpty())
-                    return new HtmlView(HtmlStringBuilder.of("No vials selected. ").append(LinkBuilder.labkeyLink("back").onClick("back()")));
+                    return HtmlView.withBackLink("No vials selected.");
             }
 
             return new JspView<>("/org/labkey/specimen/view/updateComments.jsp",

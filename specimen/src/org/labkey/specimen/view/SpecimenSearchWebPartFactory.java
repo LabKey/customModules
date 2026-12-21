@@ -39,7 +39,7 @@ public class SpecimenSearchWebPartFactory extends DefaultWebPartFactory
             return HtmlView.notAuthorized("Specimens", portalCtx.getUser());
 
         if (null == StudyService.get().getStudy(portalCtx.getContainer()))
-            return HtmlView.of("Specimens", "This folder does not contain a study.");
+            return HtmlView.of("Specimens", StudyService.NO_STUDY_MESSAGE);
         return new SpecimenSearchWebPart(true);
     }
 }

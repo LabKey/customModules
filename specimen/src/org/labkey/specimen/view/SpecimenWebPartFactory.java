@@ -43,7 +43,7 @@ public class SpecimenWebPartFactory extends DefaultWebPartFactory
 
         Study study = StudyService.get().getStudy(portalCtx.getContainer());
         if (null == study)
-            return HtmlView.of("Specimens", "This folder does not contain a study.");
+            return HtmlView.of("Specimens", StudyService.NO_STUDY_MESSAGE);
         return new SpecimenWebPart(webPart.getLocation().equals(HttpView.BODY), study);
     }
 }
