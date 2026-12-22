@@ -2647,8 +2647,7 @@ public class SpecimenController extends SpringActionController
             ExtendedSpecimenRequestView view = SpecimenManager.get().getExtendedSpecimenRequestView(getViewContext());
             if (view != null && view.isActive())
             {
-                HtmlView requestView = new HtmlView(HtmlString.unsafe(view.getBody()));
-                vbox.addView(requestView);
+                vbox.addView(new HtmlView(HtmlString.unsafe(view.getBody())));
             }
             else
             {
