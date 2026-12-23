@@ -60,7 +60,7 @@
     if (study == null)
     {
 %>
-This folder does not contain a study.
+<%=h(StudyService.NO_STUDY_MESSAGE)%>
 <%
     }
     else

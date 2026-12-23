@@ -69,8 +69,8 @@ import org.labkey.api.data.ObjectFactory;
 import org.labkey.api.data.PropertyManager;
 import org.labkey.api.data.PropertyManager.WritablePropertyMap;
 import org.labkey.api.data.RenderContext;
-import org.labkey.api.data.SimpleDisplayColumn;
 import org.labkey.api.data.SQLFragment;
+import org.labkey.api.data.SimpleDisplayColumn;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Sort;
 import org.labkey.api.data.TSVGridWriter;
@@ -823,7 +823,7 @@ public class SpecimenController extends SpringActionController
         public ModelAndView getView(Object form, BindException errors)
         {
             if (null == StudyService.get().getStudy(getContainer()))
-                return HtmlView.of("This folder does not contain a study.");
+                return HtmlView.of(StudyService.NO_STUDY_MESSAGE);
             SpecimenSearchWebPart specimenSearch = new SpecimenSearchWebPart(true);
             SpecimenWebPart specimenSummary = new SpecimenWebPart(true, StudyService.get().getStudy(getContainer()));
             return new VBox(specimenSummary, specimenSearch);
@@ -2647,8 +2647,7 @@ public class SpecimenController extends SpringActionController
             ExtendedSpecimenRequestView view = SpecimenManager.get().getExtendedSpecimenRequestView(getViewContext());
             if (view != null && view.isActive())
             {
-                HtmlView requestView = HtmlView.unsafe(view.getBody());
-                vbox.addView(requestView);
+                vbox.addView(new HtmlView(HtmlString.unsafe(view.getBody())));
             }
             else
             {
@@ -4139,7 +4138,7 @@ public class SpecimenController extends SpringActionController
                     }
                 }
                 if (selectedVials == null || selectedVials.isEmpty())
-                    return HtmlView.unsafe("No vials selected. " + LinkBuilder.labkeyLink("back").onClick("back()"));
+                    return HtmlView.withBackLink("No vials selected.");
             }
 
             return new JspView<>("/org/labkey/specimen/view/updateComments.jsp",
